@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Digitale Identität</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#03040c;--text:#f5f7ff;--muted:#8790a4;--line:rgba(139,92,246,.15);
+  --violet:#8b5cf6;--cyan:#38bdf8;--green:#1ed760;--red:#ef4444;--yellow:#f59e0b
+}
+html{scroll-behavior:smooth}
+body{
+  min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,sans-serif;overflow-x:hidden
+}
+body:before{
+  content:"";position:fixed;inset:0;z-index:-10;
+  background:
+  radial-gradient(circle at 15% 15%,rgba(99,102,241,.3),transparent 35%),
+  radial-gradient(circle at 85% 85%,rgba(139,92,246,.25),transparent 35%),
+  radial-gradient(circle at 50% 50%,rgba(56,189,248,.15),transparent 50%);
+}
+body:after{
+  content:"";position:fixed;inset:0;z-index:-8;pointer-events:none;opacity:.18;
+  background-image:
+  linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+a{text-decoration:none;color:inherit}
+button{font:inherit;cursor:pointer;background:none;border:none;color:inherit}
+
+.cursor{
+  position:fixed;left:0;top:0;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.22),transparent 65%);
+  filter:blur(20px);pointer-events:none;z-index:999;transform:translate(-50%,-50%);
+  mix-blend-mode:screen
+}
+
+#particles{position:fixed;inset:0;z-index:-3;pointer-events:none}
+.particle{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.4;animation:drift linear infinite}
+
+.wrap{width:min(1040px,calc(100% - 28px));margin:auto;padding:24px 0 70px}
+.nav{
+  height:62px;display:flex;align-items:center;justify-content:space-between;
+  border:1px solid var(--line);border-radius:20px;padding:0 20px;
+  background:rgba(12,14,28,.65);backdrop-filter:blur(25px);
+  box-shadow:0 15px 50px rgba(0,0,0,.4);animation:reveal .8s both
+}
+.logo{font-family:"Space Grotesk";font-weight:800;letter-spacing:2px;font-size:15px}
+.logo span{color:var(--violet)}
+.nav-right{display:flex;align-items:center;gap:10px}
+.live-chip{
+  display:flex;align-items:center;gap:8px;border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px;color:#aab2c4;font-size:11px;font-weight:800;
+  background:rgba(255,255,255,.03)
+}
+.live-dot{width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 12px var(--green);animation:blink 1.4s infinite}
+
+.hero{
+  position:relative;margin-top:18px;border:1px solid var(--line);
+  border-radius:32px;overflow:hidden;background:rgba(12,14,28,.7);backdrop-filter:blur(30px);
+  box-shadow:0 40px 120px rgba(0,0,0,.6);animation:reveal .9s .08s both
+}
+.hero-inner{position:relative;z-index:2;padding:45px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:30px}
+.identity{display:flex;align-items:center;gap:22px}
+.avatar-ring{position:relative;width:110px;height:110px}
+.avatar-ring:before{
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  border:2px solid transparent;background:linear-gradient(135deg,var(--violet),var(--cyan)) border-box;
+  -webkit-mask:linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;animation:spin 10s linear infinite
+}
+.avatar{width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid rgba(255,255,255,.1);background:#11131c}
+.status{position:absolute;right:2px;bottom:4px;width:22px;height:22px;border-radius:50%;border:4px solid #0b0d14}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:3px;color:var(--violet);text-transform:uppercase;margin-bottom:6px}
+.name{font-family:"Space Grotesk";font-size:clamp(36px,5vw,58px);line-height:1;letter-spacing:-2px;font-weight:800}
+.name .grad{background:linear-gradient(90deg,#fff,#c4b5fd,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.username{margin-top:6px;color:#8b94a8;font-size:14px;font-weight:500}
+.verified{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:10px;vertical-align:middle;margin-left:8px;background:linear-gradient(135deg,var(--violet),var(--cyan))}
+.clock{text-align:right;font-family:"Space Grotesk";color:#dce2ef}
+.clock strong{font-size:28px;letter-spacing:-1px;display:block}
+.clock small{color:#687186;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+
+/* Custom Player */
+.custom-player{
+  margin-top:30px;padding:16px 22px;
+  border:1px solid rgba(255,255,255,.1);
+  background:rgba(18,20,38,.8);
+  backdrop-filter:blur(20px);
+  border-radius:22px;
+  display:grid;grid-template-columns:1fr 1.8fr 1fr;align-items:center;gap:20px;
+  box-shadow:0 20px 40px rgba(0,0,0,.5);
+  transition:border-color .3s;
+}
+.custom-player:hover{border-color:rgba(139,92,246,.4)}
+
+.sp-track{display:flex;align-items:center;gap:14px;min-width:0}
+.sp-cover{width:58px;height:58px;border-radius:12px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.1)}
+.sp-info{min-width:0;display:flex;flex-direction:column;justify-content:center}
+.sp-title-wrap{display:flex;align-items:center;gap:8px}
+.sp-title{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-check{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;border-radius:50%;background:var(--green);
+  color:#000;font-size:9px;flex-shrink:0;
+}
+.sp-artist{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-artist i{font-size:10px;margin-right:5px;color:var(--violet)}
+
+.sp-controls-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sp-buttons{display:flex;align-items:center;gap:18px}
+.sp-btn{color:#8790a4;font-size:14px;transition:.2s}
+.sp-btn:hover{color:#fff;transform:scale(1.1)}
+.sp-btn-play{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,var(--violet),var(--cyan));
+  color:#fff;display:grid;place-items:center;font-size:15px;
+  transition:.2s;box-shadow:0 0 15px rgba(139,92,246,.4)
+}
+.sp-btn-play:hover{transform:scale(1.08);box-shadow:0 0 22px rgba(6,182,212,.6)}
+
+.sp-progress-wrap{display:flex;align-items:center;gap:12px;width:100%}
+.sp-time{font-size:11px;color:#8790a4;font-family:"Space Grotesk",monospace;min-width:32px;text-align:center}
+
+.sp-slider{
+  flex:1;-webkit-appearance:none;appearance:none;height:6px;
+  background:rgba(255,255,255,.15);border-radius:6px;outline:none;
+  cursor:pointer;transition:height .15s;
+}
+.sp-slider:hover{height:8px}
+.sp-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:12px;height:12px;
+  border-radius:50%;background:#fff;box-shadow:0 0 10px rgba(6,182,212,.8);
+  cursor:pointer;
+}
+
+.sp-extra{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:#8790a4}
+.sp-extra input[type=range]{width:85px;accent-color:var(--cyan);cursor:pointer;height:4px}
+
+.activities-container{margin-top:20px;display:grid;gap:12px}
+.activity-card{
+  border:1px solid var(--line);background:rgba(255,255,255,.025);
+  border-radius:20px;padding:16px;display:flex;align-items:center;gap:16px;
+  transition:.3s
+}
+.activity-card:hover{border-color:rgba(139,92,246,.4);transform:translateY(-2px)}
+.cover{width:60px;height:60px;border-radius:14px;object-fit:cover;background:#11151f;border:1px solid rgba(255,255,255,.1)}
+.act-details{flex:1;min-width:0}
+.act-tag{font-size:9px;font-weight:900;letter-spacing:1.5px;color:var(--cyan);text-transform:uppercase;margin-bottom:4px}
+.act-title{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+.bars{display:flex;align-items:flex-end;gap:3px;height:20px}
+.bars i{display:block;width:3px;border-radius:4px;background:var(--cyan);animation:bar .8s ease-in-out infinite alternate}
+.bars i:nth-child(1){height:10px}.bars i:nth-child(2){height:18px;animation-delay:.15s}.bars i:nth-child(3){height:12px;animation-delay:.3s}
+
+.content{display:grid;grid-template-columns:1fr;gap:16px;margin-top:18px}
+.section{
+  border:1px solid var(--line);background:rgba(12,14,28,.65);backdrop-filter:blur(20px);
+  border-radius:28px;padding:22px;animation:reveal .8s .2s both
+}
+.section-title{display:flex;align-items:center;gap:10px;color:#70798d;font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px}
+.section-title:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(255,255,255,.1),transparent)}
+.links{display:grid;gap:10px}
+.link{
+  display:flex;align-items:center;justify-content:space-between;padding:14px;
+  border:1px solid rgba(255,255,255,.05);border-radius:16px;background:rgba(255,255,255,.02);
+  transition:.3s
+}
+.link:hover{transform:translateY(-3px);border-color:rgba(139,92,246,.4);background:rgba(139,92,246,.08)}
+.link-left{display:flex;align-items:center;gap:14px}
+.icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.05);font-size:16px}
+.link-name{font-size:13px;font-weight:800}.link-desc{font-size:10px;color:var(--muted);margin-top:2px}
+.arrow{color:#596274;transition:.3s}.link:hover .arrow{color:#fff;transform:translateX(4px)}
+
+/* Discord Freunde Profil-Karten */
+.friends-container {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.friend-profile-card {
+  border: 1px solid var(--line);
+  background: rgba(12,14,28,0.65);
+  backdrop-filter: blur(20px);
+  border-radius: 20px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: .3s;
+}
+.friend-profile-card:hover {
+  border-color: rgba(139, 92, 246, 0.4);
+  transform: translateY(-2px);
+  background: rgba(139, 92, 246, 0.05);
+}
+.fp-avatar-wrap {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+}
+.fp-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255,255,255,.1);
+}
+.fp-info {
+  flex: 1;
+  min-width: 0;
+}
+.fp-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fp-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fp-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footer{text-align:center;color:#515a6c;font-size:10px;margin-top:32px;letter-spacing:1px;font-weight:600}
+
+@keyframes reveal{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bar{to{transform:scaleY(.3);opacity:.4}}
+
+@media(max-width:850px){
+  .custom-player{grid-template-columns:1fr;gap:14px}
+  .sp-extra{justify-content:center}
+  .friends-container{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .hero-inner{padding:25px}
+  .hero-top{flex-direction:column;align-items:flex-start}
+  .clock{text-align:left}
+}
+</style>
+</head>
+
+<body>
+<div class="cursor" id="cursor"></div>
+<div id="particles"></div>
+
+<main class="wrap">
+
+<nav class="nav">
+  <div class="logo">PROFIL<span>.</span></div>
+  <div class="nav-right">
+    <div class="live-chip"><span class="live-dot"></span><span id="statusText">DISCORD • OFFLINE</span></div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-top">
+      <div class="identity">
+        <div class="avatar-ring">
+          <img id="avatar" class="avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Avatar">
+          <div id="status" class="status"></div>
+        </div>
+        <div>
+          <div class="eyebrow">DIGITALE IDENTITÄT</div>
+          <div class="name"><span class="grad" id="displayName">Laden...</span><span class="verified"><i class="fa-solid fa-check"></i></span></div>
+          <div id="username" class="username">@user</div>
+        </div>
+      </div>
+
+      <div class="clock">
+        <strong id="time">00:00</strong>
+        <small>Ortszeit</small>
+      </div>
+    </div>
+
+    <div class="custom-player">
+      <div class="sp-track">
+        <img class="sp-cover" src="https://files.catbox.moe/x1t2tf.png" alt="Cover">
+        <div class="sp-info">
+          <div class="sp-title-wrap">
+            <span class="sp-title">Nonstop</span>
+            <span class="sp-check" title="Verifiziert"><i class="fa-solid fa-check"></i></span>
+          </div>
+          <div class="sp-artist"><i class="fa-solid fa-compact-disc"></i> Dardan, Azet</div>
+        </div>
+      </div>
+
+      <div class="sp-controls-wrap">
+        <div class="sp-buttons">
+          <button class="sp-btn" title="Zufallswiedergabe"><i class="fa-solid fa-shuffle"></i></button>
+          <button class="sp-btn" onclick="restartAudio()" title="Zurück"><i class="fa-solid fa-backward-step"></i></button>
+          <button class="sp-btn-play" id="playBtn" onclick="toggleAudio()" title="Play / Pause">
+            <i class="fa-solid fa-play" id="playIcon"></i>
+          </button>
+          <button class="sp-btn" title="Weiter"><i class="fa-solid fa-forward-step"></i></button>
+          <button class="sp-btn" title="Wiederholen"><i class="fa-solid fa-repeat"></i></button>
+        </div>
+        
+        <div class="sp-progress-wrap">
+          <span class="sp-time" id="currentTime">0:00</span>
+          <input type="range" class="sp-slider" id="progressSlider" min="0" max="100" value="0" step="0.1" oninput="seekAudio(this.value)">
+          <span class="sp-time" id="durationTime">0:00</span>
+        </div>
+      </div>
+
+      <div class="sp-extra">
+        <i class="fa-solid fa-volume-high" style="font-size:12px"></i>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.3" oninput="changeVolume(this.value)">
+      </div>
+    </div>
+
+    <div class="activities-container" id="activitiesContainer">
+      <div class="activity-card">
+        <img class="cover" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="">
+        <div class="act-details">
+          <div class="act-tag">STATUS</div>
+          <div class="act-title">Lade Discord-Daten...</div>
+          <div class="act-sub">Bitte warten</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="content">
+<section class="section">
+  <div class="section-title">Soziale Netzwerke</div>
+  <div class="links">
+    <a class="link" href="https://steamcommunity.com/profiles/76561199866270702" target="_blank" rel="noopener">
+      <div class="link-left">
+        <div class="icon"><i class="fa-brands fa-steam"></i></div>
+        <div><div class="link-name">Steam</div><div class="link-desc">Mein Steam-Profil</div></div>
+      </div>
+      <i class="fa-solid fa-arrow-up-right-from-square arrow"></i>
+    </a>
+  </div>
+</section>
+</div>
+
+<div class="friends-container">
+  
+  <div class="friend-profile-card">
+    <div class="fp-avatar-wrap">
+      <img class="fp-avatar" src="https://files.catbox.moe/6m9f7c.png" alt="Albo">
+    </div>
+    <div class="fp-info">
+      <div class="fp-name-row">
+        <span class="fp-name">Albo</span>
+      </div>
+      <div class="fp-sub">Model 🎀</div>
+    </div>
+  </div>
+
+  <div class="friend-profile-card">
+    <div class="fp-avatar-wrap">
+      <img class="fp-avatar" src="https://files.catbox.moe/qgmao6.png" alt="Eisbär">
+    </div>
+    <div class="fp-info">
+      <div class="fp-name-row">
+        <span class="fp-name">Eisbär</span>
+      </div>
+      <div class="fp-sub">Mein Eisbär 🐻‍❄️</div>
+    </div>
+  </div>
+
+  <div class="friend-profile-card">
+    <div class="fp-avatar-wrap">
+      <img class="fp-avatar" src="https://files.catbox.moe/pcch08.png" alt="Anni">
+    </div>
+    <div class="fp-info">
+      <div class="fp-name-row">
+        <span class="fp-name">Anni</span>
+      </div>
+      <div class="fp-sub">Meine Sweetie💗</div>
+    </div>
+  </div>
+
+  <div class="friend-profile-card">
+    <div class="fp-avatar-wrap">
+      <img class="fp-avatar" src="https://files.catbox.moe/it87xj.png" alt="zane">
+    </div>
+    <div class="fp-info">
+      <div class="fp-name-row">
+        <span class="fp-name">zane</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">© 2026 • DIGITALE IDENTITÄT</div>
+
+</main>
+
+<audio id="bgAudio" loop src="https://files.catbox.moe/1z8es5.mp3" crossorigin="anonymous"></audio>
+
+<script>
+const DISCORD_ID = "942844773843206204";
+const DEFAULT_ART = "https://cdn.discordapp.com/embed/avatars/0.png";
+
+/* Partikel */
+const particleBox = document.getElementById("particles");
+for(let i=0;i<30;i++){
+  const p=document.createElement("i");
+  p.className="particle";
+  p.style.left=Math.random()*100+"%";
+  p.style.top=(70+Math.random()*30)+"%";
+  p.style.animationDuration=(6+Math.random()*10)+"s";
+  p.style.animationDelay=(-Math.random()*10)+"s";
+  particleBox.appendChild(p);
+}
+
+/* Cursor Glow */
+const cursor=document.getElementById("cursor");
+window.addEventListener("pointermove",e=>{
+  cursor.style.left=e.clientX+"px";
+  cursor.style.top=e.clientY+"px";
+});
+
+/* Uhrzeit */
+function updateClock(){
+  const now=new Date();
+  document.getElementById("time").textContent =
+    now.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+}
+updateClock();
+setInterval(updateClock,1000);
+
+/* Player Logik & Timeline-Spulen */
+const audio = document.getElementById("bgAudio");
+const playIcon = document.getElementById("playIcon");
+const progressSlider = document.getElementById("progressSlider");
+const currentTimeEl = document.getElementById("currentTime");
+const durationTimeEl = document.getElementById("durationTime");
+
+audio.volume = 0.3;
+let isUserSeeking = false;
+
+function formatTime(sec){
+  if(isNaN(sec) || !isFinite(sec)) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+function toggleAudio(){
+  if(audio.paused){
+    audio.play().then(()=>{
+      playIcon.className="fa-solid fa-pause";
+    }).catch(e=>console.log("Play error:", e));
+  } else {
+    audio.pause();
+    playIcon.className="fa-solid fa-play";
+  }
+}
+
+function restartAudio(){
+  audio.currentTime = 0;
+}
+
+function changeVolume(val){
+  audio.volume = val;
+}
+
+audio.addEventListener('timeupdate', ()=>{
+  if(audio.duration && !isUserSeeking){
+    const pct = (audio.currentTime / audio.duration) * 100;
+    progressSlider.value = pct;
+    currentTimeEl.textContent = formatTime(audio.currentTime);
+    durationTimeEl.textContent = formatTime(audio.duration);
+    
+    progressSlider.style.background = `linear-gradient(to right, #8b5cf6 0%, #38bdf8 ${pct}%, rgba(255,255,255,.15) ${pct}%, rgba(255,255,255,.15) 100%)`;
+  }
+});
+
+audio.addEventListener('loadedmetadata', ()=>{
+  durationTimeEl.textContent = formatTime(audio.duration);
+});
+
+progressSlider.addEventListener('mousedown', () => { isUserSeeking = true; });
+progressSlider.addEventListener('touchstart', () => { isUserSeeking = true; });
+
+function seekAudio(val){
+  if(audio.duration){
+    const seekTime = (val / 100) * audio.duration;
+    audio.currentTime = seekTime;
+    currentTimeEl.textContent = formatTime(seekTime);
+  }
+}
+
+progressSlider.addEventListener('mouseup', () => { isUserSeeking = false; });
+progressSlider.addEventListener('touchend', () => { isUserSeeking = false; });
+
+window.addEventListener('click', () => {
+  if (audio.paused && playIcon.className.includes("fa-play")) {
+    audio.play().then(() => {
+      playIcon.className = "fa-solid fa-pause";
+    }).catch(() => {});
+  }
+}, { once: true });
+
+function setStatus(status){
+  const colors={online:"#10b981",idle:"#f59e0b",dnd:"#ef4444",offline:"#6b7280"};
+  const c=colors[status]||colors.offline;
+  document.getElementById("status").style.background=c;
+
+  const labels={
+    online:"DISCORD • ONLINE",
+    idle:"DISCORD • ABWESEND",
+    dnd:"DISCORD • BITTE NICHT STÖREN",
+    offline:"DISCORD • OFFLINE"
+  };
+  document.getElementById("statusText").textContent=labels[status]||labels.offline;
+}
+
+function activityImage(a){
+  if(!a?.assets?.large_image) return DEFAULT_ART;
+  const image=a.assets.large_image;
+
+  if(image.startsWith("spotify:")){
+    return "https://i.scdn.co/image/"+image.split(":").pop();
+  }
+
+  if(image.startsWith("mp:external/")){
+    const raw=image.replace("mp:external/","");
+    const parts=raw.split("/");
+    return "https://"+parts.slice(1).join("/");
+  }
+
+  if(a.application_id && image){
+    return `https://cdn.discordapp.com/app-assets/${a.application_id}/${image}.png`;
+  }
+
+  return DEFAULT_ART;
+}
+
+function updateActivities(activities){
+  const container = document.getElementById("activitiesContainer");
+  container.innerHTML = "";
+
+  if(!activities || activities.length === 0){
+    container.innerHTML = `
+      <div class="activity-card">
+        <img class="cover" src="${DEFAULT_ART}" alt="">
+        <div class="act-details">
+          <div class="act-tag">DISCORD AKTIVITÄT</div>
+          <div class="act-title">Keine Aktivität</div>
+          <div class="act-sub">Discord ist gerade ruhig</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  activities.forEach(a => {
+    let tag = "IN-GAME";
+    let isSpotify = false;
+
+    if(a.type === 2 || a.name === "Spotify"){
+      tag = "SPOTIFY • HÖRT GERADE";
+      isSpotify = true;
+    } else if(a.type === 0){
+      tag = "SPIELT GERADE";
+    } else if(a.type === 1){
+      tag = "STREAMT GERADE";
+    }
+
+    const card = document.createElement("div");
+    card.className = "activity-card";
+    card.innerHTML = `
+      <img class="cover" src="${activityImage(a)}" alt="">
+      <div class="act-details">
+        <div class="act-tag">${tag}</div>
+        <div class="act-title">${a.details || a.name || "Unbekannte Aktivität"}</div>
+        <div class="act-sub">${a.state || a.name || ""}</div>
+      </div>
+      ${isSpotify ? `<div class="bars"><i></i><i></i><i></i></div>` : ''}
+    `;
+    container.appendChild(card);
+  });
+}
+
+async function loadDiscord(){
+  try{
+    const r=await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`,{cache:"no-store"});
+    const json=await r.json();
+    const data=json.data;
+    if(!data) return;
+
+    if(data.discord_user?.avatar){
+      const ext=data.discord_user.avatar.startsWith("a_")?"gif":"png";
+      document.getElementById("avatar").src=
+        `https://cdn.discordapp.com/avatars/${DISCORD_ID}/${data.discord_user.avatar}.${ext}?size=256`;
+    }
+
+    if(data.discord_user?.username){
+      const name = data.discord_user.global_name || data.discord_user.username;
+      document.getElementById("displayName").textContent = name;
+      document.getElementById("username").textContent = "@" + data.discord_user.username;
+    }
+
+    setStatus(data.discord_status);
+    updateActivities(data.activities);
+  }catch(e){
+    document.getElementById("statusText").textContent="DISCORD • NICHT ERREICHBAR";
+  }
+}
+
+loadDiscord();
+setInterval(loadDiscord,10000);
+</script>
+</body>
+</html>
